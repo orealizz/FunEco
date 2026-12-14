@@ -79,15 +79,16 @@ class EconomyManager(
         return expires
     }
 
-    private fun committed(request: EconomyOperation, receipt: Receipt) {
-        if (receipt.replay || receipt.id == null) return
-        cache.invalidate(request.owner)
-        request.recipient?.let(cache::invalidate)
+    private fun committed(request: EconomyOperation, change: EconomyStorage.Change): Receipt {
+        val receipt = change.receipt
+        if (!running || receipt.replay) return receipt
         try {
-            publish(request, receipt)
+            change.balances.forEach { (owner, balance) -> cache.update(owner, balance, change.version) }
+            if (receipt.id != null) publish(request, receipt)
         } catch (e: Exception) {
             report(e)
         }
+        return receipt
     }
 
     fun execute(operation: EconomyOperation) = submit {
@@ -99,12 +100,12 @@ class EconomyManager(
             request.owner == request.recipient) throw Refusal(Reason.TARGET)
         if (request.comment.length > 512 || request.initiator.length !in 1..128 ||
             request.key?.let { it.isBlank() || it.length > 256 } == true) throw Refusal(Reason.ARGUMENT)
-        storage.execute(request, type.maximum) { expiration(request, type, it) }.also { committed(request, it) }
+        storage.execute(request, type.maximum) { expiration(request, type, it) }.let { committed(request, it) }
     }
 
     internal fun expire() = submit {
-        storage.expire { owner, currency, receipt ->
-            committed(EconomyOperation(owner, currency, TransactionType.EXPIRE, -receipt.delta), receipt)
+        storage.expire { owner, currency, change ->
+            committed(EconomyOperation(owner, currency, TransactionType.EXPIRE, -change.receipt.delta), change)
         }
     }
 }

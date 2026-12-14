@@ -67,9 +67,21 @@ class FunLibraryTest {
             val accounts = su.funtime.eco.account.AccountManager(manager)
             accounts.load(player).get()
             val key = "funeco_balance_charge"
-            PlaceholderRegistry.register(key) { accounts.snapshot(player)?.balances?.get("charge")?.amount?.toString() }
+            PlaceholderRegistry.register(key) { accounts.placeholder(player, "charge") }
             try {
                 check(TextFormatter.serialize(TextFormatter.miniMessage("<funeco_balance_charge>"), TextFormat.PLAIN) == "301")
+                val other = UUID.randomUUID()
+                accounts.load(other).get()
+                check(api.transfer(player, other, "charge", 100).get() is EconomyResult.Success)
+                check(accounts.placeholder(player, "charge") == "201")
+                check(accounts.placeholder(other, "charge") == "100")
+                check(accounts.placeholder(player, "coin") == "0")
+                check(api.deposit(player, "charge", 10, EconomySource.ADMIN).get() is EconomyResult.Success)
+                check(TextFormatter.serialize(TextFormatter.miniMessage("<funeco_balance_charge>"), TextFormat.PLAIN) == "211")
+                check(api.withdraw(player, "charge", 1).get() is EconomyResult.Success)
+                check(accounts.placeholder(player, "charge") == "210")
+                check(api.set(player, "charge", 0, EconomySource.ADMIN).get() is EconomyResult.Success)
+                check(accounts.placeholder(player, "charge") == "0")
             } finally {
                 PlaceholderRegistry.unregister(key)
             }

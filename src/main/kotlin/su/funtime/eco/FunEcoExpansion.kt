@@ -13,6 +13,6 @@ class FunEcoExpansion(private val plugin: FunEco, private val accounts: AccountM
     override fun onRequest(player: OfflinePlayer?, params: String): String? {
         if (player == null || !params.startsWith("balance_")) return null
         val currency = plugin.settings.currencies[params.removePrefix("balance_")] ?: return null
-        return accounts.snapshot(player.uniqueId)?.balances?.get(currency.id)?.amount?.toString()
+        return accounts.placeholder(player.uniqueId, currency.id)
     }
 }

@@ -123,7 +123,7 @@ class FunEco : JavaPlugin() {
                     reloading.set(false)
                     loaded.onSuccess {
                         settings = it
-                        manager?.cache?.clear()
+                        manager?.cache?.refreshAll()
                         registerBalances()
                         done(null)
                     }.onFailure { done("Не удалось загрузить настройки. " + diagnostic(it)) }
@@ -155,7 +155,7 @@ class FunEco : JavaPlugin() {
         PlaceholderRegistry.clear(this)
         for (type in settings.currencies.all) {
             PlaceholderRegistry.registerPlayer("funeco_balance_" + type.id, this) {
-                accounts.snapshot(it.uniqueId)?.balances?.get(type.id)?.amount?.toString()
+                accounts.placeholder(it.uniqueId, type.id)
             }
         }
     }

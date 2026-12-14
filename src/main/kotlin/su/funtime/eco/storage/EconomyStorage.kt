@@ -60,9 +60,12 @@ abstract class EconomyStorage(private val provider: SQLDatabaseProvider) : AutoC
         }.single()
     }
 
-    internal fun execute(request: EconomyOperation, maximum: Long, resolve: (Long) -> Long?): Receipt = transaction { db ->
+    internal data class Change(val receipt: Receipt, val version: Long, val balances: Map<UUID, AccountBalance>)
+    private val sequence = java.util.concurrent.atomic.AtomicLong()
+
+    internal fun execute(request: EconomyOperation, maximum: Long, resolve: (Long) -> Long?): Change = transaction { db ->
         val token = request.key?.let(::hash)
-        if (token != null) db.claim(token, request)?.let { return@transaction it }
+        if (token != null) db.claim(token, request)?.let { return@transaction Change(it, 0, emptyMap()) }
         listOfNotNull(request.owner, request.recipient).sorted().forEach { db.lock(it) }
         val now = System.currentTimeMillis()
         val receipt = applyOperation(db, now, request, maximum) { resolve(now) }
@@ -70,10 +73,13 @@ abstract class EconomyStorage(private val provider: SQLDatabaseProvider) : AutoC
             WHERE token=?""", receipt.id?.toString(), receipt.balance, receipt.delta, receipt.recipientBalance, token) == 1) {
             "Не удалось записать результат операции"
         }
-        receipt
+        val balances = listOfNotNull(request.owner, request.recipient).associateWith {
+            balance(db, now, it, request.currency)
+        }
+        Change(receipt, sequence.incrementAndGet(), balances)
     }
 
-    internal fun expire(onCommit: (UUID, String, Receipt) -> Unit) {
+    internal fun expire(onCommit: (UUID, String, Change) -> Unit) {
         val due = transaction { db ->
             db.rows("""SELECT owner,currency,id FROM fe_entries WHERE expires<=? AND left_amount>0
                 ORDER BY expires LIMIT 64""", System.currentTimeMillis()) {
@@ -162,7 +168,7 @@ abstract class EconomyStorage(private val provider: SQLDatabaseProvider) : AutoC
         return Receipt(id, before + delta, delta, recipientBalance)
     }
 
-    private fun expire(db: Connection, now: Long, owner: UUID, currency: String, entry: UUID): Receipt? {
+    private fun expire(db: Connection, now: Long, owner: UUID, currency: String, entry: UUID): Change? {
         val part = db.rows("""SELECT left_amount,source,expires FROM fe_entries
             WHERE id=? AND owner=? AND currency=? AND left_amount>0 AND expires<=?""",
             entry.toString(), owner.toString(), currency, now) {
@@ -173,7 +179,8 @@ abstract class EconomyStorage(private val provider: SQLDatabaseProvider) : AutoC
         val op = UUID.randomUUID()
         TranscationManager(db).record(op, owner, currency, TransactionType.EXPIRE, -part.amount, now,
             "FunEco", "Срок действия средств истёк", null, listOf(part))
-        return Receipt(op, balance(db, now, owner, currency).amount, -part.amount, null)
+        val current = balance(db, now, owner, currency)
+        return Change(Receipt(op, current.amount, -part.amount, null), sequence.incrementAndGet(), mapOf(owner to current))
     }
 
     private fun Connection.migrate(mysql: Boolean) {
