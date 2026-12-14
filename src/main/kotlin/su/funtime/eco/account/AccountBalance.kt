@@ -1,4 +1,3 @@
 package su.funtime.eco.account
 
-class AccountBalance {
-}
+data class AccountBalance(val currency: String, val amount: Long, val nextExpiration: Long?)

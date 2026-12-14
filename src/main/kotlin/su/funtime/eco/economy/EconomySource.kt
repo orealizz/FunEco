@@ -1,4 +1,3 @@
 package su.funtime.eco.economy
 
-enum class EconomySource {
-}
+enum class EconomySource { CASHBACK, DONATE, ADMIN }

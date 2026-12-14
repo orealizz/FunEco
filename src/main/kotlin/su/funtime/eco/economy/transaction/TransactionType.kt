@@ -1,4 +1,3 @@
 package su.funtime.eco.economy.transaction
 
-class TransactionType {
-}
+enum class TransactionType { ADD, TAKE, SET, TRANSFER, EXPIRE }

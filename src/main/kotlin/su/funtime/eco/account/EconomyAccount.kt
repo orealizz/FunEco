@@ -1,4 +1,5 @@
 package su.funtime.eco.account
 
-class EconomyAccount {
-}
+import java.util.UUID
+
+data class EconomyAccount(val owner: UUID, val balances: Map<String, AccountBalance>)

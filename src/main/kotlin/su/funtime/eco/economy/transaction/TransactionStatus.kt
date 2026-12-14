@@ -1,4 +1,3 @@
 package su.funtime.eco.economy.transaction
 
-class TransactionStatus {
-}
+enum class TransactionStatus { COMMITTED, CONSUMED, EXPIRED }
