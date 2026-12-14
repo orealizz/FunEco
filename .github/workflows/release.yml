@@ -51,12 +51,17 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    concurrency: funeco-release
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: FunEco
@@ -65,7 +70,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c *.sha256
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "FunEco ${GITHUB_REF_NAME#v}" --generate-notes \
-            --notes "Paper 26.3 · Java 25 · Требуется [FunLibrary](https://github.com/orealizz/FunLibrary). [Документация](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/guide.md)" \
+          jar=(FunEco-*.jar)
+          version=${jar[0]#FunEco-}
+          version=${version%.jar}
+          tag="v$version"
+          if ! git rev-parse --verify --quiet "refs/tags/$tag^{commit}" >/dev/null; then
+            echo "Ожидается тег $tag"
+            exit 0
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          git diff --exit-code "refs/tags/$tag" HEAD -- src pom.xml
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "FunEco $version" --generate-notes \
+            --notes "Paper 26.3 · Java 25 · Требуется [FunLibrary](https://github.com/orealizz/FunLibrary). [Документация](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/guide.md)" \
             *.jar *.sha256
