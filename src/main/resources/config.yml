@@ -1,0 +1,29 @@
+database:
+  type: sqlite
+  host: 127.0.0.1:8801
+  name: funeco
+  username: root
+  password: ""
+
+currencies:
+  coin:
+    name: "Монеты|Монет"
+    suffix: ""
+    maximum: 100000000000
+  token:
+    name: "Токены|Токенов"
+    suffix: "ТК"
+    maximum: 9999999999999999
+  charge:
+    name: "Чарджи|Чарджей"
+    suffix: "✦"
+    expiration: 90d
+    maximum: 9999999999999999
+  stock:
+    name: "Биржа-баланс|Биржа-баланса"
+    suffix: "ББ"
+    maximum: 9999999999999999
+  snowflake:
+    name: "Снежинки|Снежинок"
+    suffix: "шт."
+    maximum: 9999999999999999

@@ -1,0 +1,7 @@
+/target/
+/.idea/
+*.iml
+/FunTest/
+*.db
+*.db-*
+.env

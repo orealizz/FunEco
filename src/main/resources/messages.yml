@@ -1,0 +1,25 @@
+messages:
+  currency-amount-format: "%formatter_number_format_<currencyAmount>% <currencySuffix>" # Только в сообщениях! В плейсхолдерах только <currencyAmount>
+  balance:
+    other: "<#FF0000>[⚡]<#FF6600> <currencyName><#FFFFE6> игрока <#FFFF00><target><#FFFFE6>:<#FFFF00> <currencyAmount>"
+    self-header: "<#FF0000>[$]<#FF6600> Ваш баланс<#FFFFE6>:"
+    other-header: "<#FF0000>[$]<#FF6600> Баланс <#FFFFE6>игрока <#FF0000><target><#FFFFE6>:"
+    footer:
+      - "<#00FF94>$<#FFFFE6> Монеты: <#00FF94>$<coin>"
+      - "<#AA00FF>⛁<#FFFFE6> Токены: <#AA00FF><token>"
+      - "<#FFBF00>⚡<#FFFFE6> Чарджи: <#FFBF00><charge>"
+      - "<#FF6A00>🔥<#FFFFE6> Биржа-баланс: <#FF6A00><stock>"
+      - "<#FF00AA>❄<#FFFFE6> Снежинки: <#FF00AA><snowflake>"
+  operations:
+    minus: "<#FFFF00>-"
+    plus: "<#00FF00>+"
+  history:
+    header: "<#FF0000>[★]<#FF6600> История <currencyName><#FFFFE6> <target>: <#FFFF00><page><#8C8C8C>/<#FF6600><maxPage>" # За <currencyName> берется второе название из name(toLowerCase)
+    empty: "<#FF6600>[i]<#FFFFE6> История пуста."
+    page:
+      next: "<#FFFF00><click:run_command:'/<command> <nextPage>'>[▶]</click>"
+      previous: "<#FFFF00><click:run_command:'/<command> <previousPage>'>[◀]</click>"
+    format:
+      default: "<#8C8C8C><date> <operation><amount><#FFFFE6> <comment>"
+      expires: "<#8C8C8C><date> <operation><amount><#FFFFE6> <comment> <#FFFF00>[сгорит <expireDate>]"
+      consumed: "<#8C8C8C><date> <operation><amount><#FFFFE6> <comment> <#8C8C8C>[потрачено]"

@@ -1,0 +1,6 @@
+name: FunEco
+version: '${version}'
+
+main: su.funtime.eco.FunEco
+api-version: '26.3'
+load: POSTWORLD
