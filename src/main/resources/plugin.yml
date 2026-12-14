@@ -4,3 +4,18 @@ version: '${version}'
 main: su.funtime.eco.FunEco
 api-version: '26.3'
 load: POSTWORLD
+
+depend: [FunLibrary]
+softdepend: [PlaceholderAPI]
+permissions:
+  funeco.balance.others:
+    default: op
+  funeco.admin:
+    default: op
+    children:
+      funeco.balance.others: true
+      funeco.admin.add: true
+      funeco.admin.set: true
+      funeco.admin.take: true
+      funeco.admin.reload: true
+      funeco.admin.history: true
