@@ -1,0 +1,54 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: funeco-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Подготовка зависимостей
+        run: |
+          mkdir -p .release-deps
+          gh release download v1.0.0 --repo orealizz/FunLibrary --pattern 'FunLibrary-1.0.0.jar' --pattern 'FunLibrary-1.0.0.jar.sha256' --dir .release-deps
+          (cd .release-deps && sha256sum --check FunLibrary-1.0.0.jar.sha256)
+          mvn -B -ntp install:install-file -Dfile="$PWD/.release-deps/FunLibrary-1.0.0.jar" -DgroupId=su.funtime -DartifactId=FunLibrary -Dversion=1.0.0 -Dpackaging=jar -DgeneratePom=true
+      - name: Сборка и тесты
+        run: |
+          mvn -B -ntp clean verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FunEco-jar
+          path: target/FunEco-*.jar
+          if-no-files-found: error
+      - name: Публикация релиза
+        run: |
+          version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").findtext("{*}version"))')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-SNAPSHOT)?$ ]]
+          if [[ "$version" == *-SNAPSHOT ]]; then exit 0; fi
+          jar="target/FunEco-$version.jar"
+          test -s "$jar"
+          unzip -p "$jar" plugin.yml | tr -d '\r' | grep -Fx "version: '$version'"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          (cd target && sha256sum "FunEco-$version.jar" > "FunEco-$version.jar.sha256")
+          gh release create "v$version" "$jar" "$jar.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FunEco $version" --notes "Сборка FunEco $version. JAR и SHA-256 приложены к релизу."
